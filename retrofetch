@@ -80,7 +80,7 @@ case $SYSTEM in
     Linux)
         if command -v lspci 2>&1 > /dev/null; then
             GPUS=$(lspci | grep "VGA compatible controller")
-            GPU_COUNT=$(echo $GPUS | wc -l)
+            GPU_COUNT=$(echo "$GPUS" | wc -l)
         else
             GPUS="Unknown"
             GPU_COUNT=1
@@ -121,7 +121,7 @@ echo "CPU: ${CPU_COUNT}x ${CPU_MODEL}"
 
 if [ ${GPU_COUNT} -gt 1 ]; then
     for i in $(seq ${GPU_COUNT}); do
-        echo "GPU (${i}): $(echo $(echo ${GPUS} | head -n ${i} |
+        echo "GPU (${i}): $(echo $(echo "${GPUS}" | head -n ${i} |
                                    tail -n1 | cut -d ':' -f 3-))"
     done
 else
