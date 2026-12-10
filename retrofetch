@@ -78,11 +78,12 @@ esac
 # Get GPU
 case $SYSTEM in
     Linux)
-        if command -v lspci; then
-            GPU=$(lspci | grep "VGA compatible controller" | cut -d ':' -f 3)
-            GPU=$(echo ${GPU}) # yeah this is big brain time
+        if command -v lspci 2>&1 > /dev/null; then
+            GPUS=$(lspci | grep "VGA compatible controller")
+            GPU_COUNT=$(echo $GPUS | wc -l)
         else
-            GPU="Unknown"
+            GPUS="Unknown"
+            GPU_COUNT=1
         fi
         ;;
     *)
@@ -118,4 +119,11 @@ fi
 
 echo "CPU: ${CPU_COUNT}x ${CPU_MODEL}"
 
-echo "GPU: ${GPU}"
+if [ ${GPU_COUNT} -gt 1 ]; then
+    for i in $(seq ${GPU_COUNT}); do
+        echo "GPU (${i}): $(echo $(echo ${GPUS} | head -n ${i} |
+                                   tail -n1 | cut -d ':' -f 3-))"
+    done
+else
+    echo "GPU: $(echo $(echo ${GPUS} | cut -d ':' -f 3-))"
+fi
