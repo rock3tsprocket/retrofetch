@@ -75,6 +75,21 @@ case $SYSTEM in
         ;;
 esac
 
+# Get GPU
+case $SYSTEM in
+    Linux)
+        if command -v lspci; then
+            GPU=$(lspci | grep "VGA compatible controller" | cut -d ':' -f 3)
+            GPU=$(echo ${GPU}) # yeah this is big brain time
+        else
+            GPU="Unknown"
+        fi
+        ;;
+    *)
+        GPU="Unknown"
+        ;;
+esac
+
 # Print the system info
 echo "$USER@$(hostname)"
 USER_HOSTNAME_LEN=$(echo -n $USER@$(hostname) | wc -m)
@@ -102,3 +117,5 @@ else
 fi
 
 echo "CPU: ${CPU_COUNT}x ${CPU_MODEL}"
+
+echo "GPU: ${GPU}"
