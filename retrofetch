@@ -38,7 +38,7 @@ case $SYSTEM in
         MEMORY_TOTAL=$(cat /proc/meminfo | head -n1 | awk -e '{ print $(NF-1) }')
         MEMORY_AVAIL=$(cat /proc/meminfo | head -n3 | tail -n1 | awk -e '{ print $(NF-1) }')
         SWAP_TOTAL=$(cat /proc/meminfo | head -n15 | tail -n1 | awk -e '{ print $(NF-1) }')
-        SWAP_AVAIL=$(cat /proc/meminfo | head -n15 | tail -n1 | awk -e '{ print $(NF-1) }')
+        SWAP_AVAIL=$(cat /proc/meminfo | head -n16 | tail -n1 | awk -e '{ print $(NF-1) }')
 
 		# Clean them up and convert to GiB
 		MEMORY_TOTAL=$(echo "scale=2; $MEMORY_TOTAL / 1.024 / 1048576" | bc | sed 's/^\./0./')
