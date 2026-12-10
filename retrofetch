@@ -41,15 +41,15 @@ case $SYSTEM in
         SWAP_AVAIL=$(cat /proc/meminfo | head -n15 | tail -n1 | awk -e '{ print $(NF-1) }')
 
 		# Clean them up and convert to GiB
-		MEMORY_TOTAL=$(echo "scale=2; $MEMORY_TOTAL / 1.024 / 1048576" | bc)
-		MEMORY_AVAIL=$(echo "scale=2; $MEMORY_AVAIL / 1.024 / 1048576" | bc)
-		SWAP_TOTAL_GIB=$(echo "scale=2; $SWAP_TOTAL / 1.024 / 1048576" | bc)
-		SWAP_AVAIL=$(echo "scale=2; $SWAP_AVAIL / 1.024 / 1048576" | bc)
+		MEMORY_TOTAL=$(echo "scale=2; $MEMORY_TOTAL / 1.024 / 1048576" | bc | sed 's/^\./0./')
+		MEMORY_AVAIL=$(echo "scale=2; $MEMORY_AVAIL / 1.024 / 1048576" | bc | sed 's/^\./0./')
+		SWAP_TOTAL_GIB=$(echo "scale=2; $SWAP_TOTAL / 1.024 / 1048576" | bc | sed 's/^\./0./')
+		SWAP_AVAIL=$(echo "scale=2; $SWAP_AVAIL / 1.024 / 1048576" | bc | sed 's/^\./0./')
 
 		# Calculate used memory and swap
-		MEMORY_USED=$(echo "scale=2; $MEMORY_TOTAL - $MEMORY_AVAIL" | bc)
+		MEMORY_USED=$(echo "scale=2; $MEMORY_TOTAL - $MEMORY_AVAIL" | bc | sed 's/^\./0./')
 		MEMORY_PERCENTAGE=$(echo "scale=1; $MEMORY_USED / $MEMORY_TOTAL * 100" | bc)
-		SWAP_USED=$(echo "scale=2; $SWAP_TOTAL - $SWAP_AVAIL" | bc)
+		SWAP_USED=$(echo "scale=2; $SWAP_TOTAL_GIB - $SWAP_AVAIL" | bc | sed 's/^\./0./')
         if [ $SWAP_TOTAL -ne 0 ]; then
 		    SWAP_PERCENTAGE=$(echo "scale=1; $SWAP_USED / $SWAP_TOTAL_GIB * 100" | bc)
         fi
