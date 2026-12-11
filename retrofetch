@@ -51,7 +51,7 @@ case "${SYSTEM}" in
             UPTIME_SEC=$(echo "${UPTIME_SEC}" | cut -d ' ' -f '1')
             UPTIME_SEC=${UPTIME_SEC%???}
             UPTIME_MIN=$(( ${UPTIME_SEC} / 60 % 60 ))
-            UPTIME_HR=$(( ${UPTIME_SEC} / 3600 % 60 ))
+            UPTIME_HR=$(( ${UPTIME_SEC} / 3600 % 24 ))
             UPTIME_DAYS=$(( ${UPTIME_SEC} / 3600 / 24 ))
             UPTILE_SEC=$(( ${UPTIME_SEC} % 60 ))
         else
