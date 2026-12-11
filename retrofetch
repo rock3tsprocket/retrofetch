@@ -2,12 +2,12 @@
 
 # Detect stuff
 if [ -f /etc/os-release ]; then
-	. /etc/os-release
-	OS=$PRETTY_NAME
+    . /etc/os-release
+    OS=$PRETTY_NAME
 elif [ $(uname -s) = "Linux" ]; then
-	OS=$(uname -s)
+    OS=$(uname -s)
 else
-	OS="$(uname -s) $(uname -v)"
+    OS="$(uname -s) $(uname -v)"
 fi
 KERNEL_VER=$(uname -r)
 PROCESSOR=$(uname -m)
@@ -19,48 +19,48 @@ SYSTEM=$(uname -s)
 UPTIME=$(uptime)
 echo $UPTIME | grep days - > /dev/null
 if [ $? -ne 1 ]; then
-	UPTIME_DAYS=$(echo $UPTIME | cut -d ' ' -f '3')
-	UPTIME_HR=$(echo $UPTIME | cut -d ' ' -f '5' | cut -d ':' -f '1')
-	UPTIME_MIN=$(echo $UPTIME | cut -d ' ' -f '5' | cut -d ':' -f '2')
-	UPTIME_MIN=${UPTIME_MIN%?}
+    UPTIME_DAYS=$(echo $UPTIME | cut -d ' ' -f '3')
+    UPTIME_HR=$(echo $UPTIME | cut -d ' ' -f '5' | cut -d ':' -f '1')
+    UPTIME_MIN=$(echo $UPTIME | cut -d ' ' -f '5' | cut -d ':' -f '2')
+    UPTIME_MIN=${UPTIME_MIN%?}
 else
-	UPTIME_HR=$(echo $UPTIME | cut -d ' ' -f '3' | cut -d ':' -f '1')
-	UPTIME_MIN=$(echo $UPTIME | cut -d ' ' -f '3' | cut -d ':' -f '2')
-	UPTIME_MIN=${UPTIME_MIN%?}
+    UPTIME_HR=$(echo $UPTIME | cut -d ' ' -f '3' | cut -d ':' -f '1')
+    UPTIME_MIN=$(echo $UPTIME | cut -d ' ' -f '3' | cut -d ':' -f '2')
+    UPTIME_MIN=${UPTIME_MIN%?}
     UPTIME_DAYS=$(( UPTIME_HR / 24 ))
     UPTIME_HR=$(( UPTIME_HR % 24 ))
 fi
 
 # Get memory and swap
 case $SYSTEM in
-	*Linux)
-		# Get amounts of memory from /proc/meminfo
+    *Linux)
+        # Get amounts of memory from /proc/meminfo
         MEMORY_TOTAL=$(cat /proc/meminfo | head -n1 | awk -e '{ print $(NF-1) }')
         MEMORY_AVAIL=$(cat /proc/meminfo | head -n3 | tail -n1 | awk -e '{ print $(NF-1) }')
         SWAP_TOTAL=$(cat /proc/meminfo | head -n15 | tail -n1 | awk -e '{ print $(NF-1) }')
         SWAP_AVAIL=$(cat /proc/meminfo | head -n16 | tail -n1 | awk -e '{ print $(NF-1) }')
 
-		# Clean them up and convert to GiB
-		MEMORY_TOTAL=$(echo "scale=2; $MEMORY_TOTAL / 1.024 / 1048576" | bc | sed 's/^\./0./')
-		MEMORY_AVAIL=$(echo "scale=2; $MEMORY_AVAIL / 1.024 / 1048576" | bc | sed 's/^\./0./')
-		SWAP_TOTAL_GIB=$(echo "scale=2; $SWAP_TOTAL / 1.024 / 1048576" | bc | sed 's/^\./0./')
-		SWAP_AVAIL=$(echo "scale=2; $SWAP_AVAIL / 1.024 / 1048576" | bc | sed 's/^\./0./')
+        # Clean them up and convert to GiB
+        MEMORY_TOTAL=$(echo "scale=2; $MEMORY_TOTAL / 1.024 / 1048576" | bc | sed 's/^\./0./')
+        MEMORY_AVAIL=$(echo "scale=2; $MEMORY_AVAIL / 1.024 / 1048576" | bc | sed 's/^\./0./')
+        SWAP_TOTAL_GIB=$(echo "scale=2; $SWAP_TOTAL / 1.024 / 1048576" | bc | sed 's/^\./0./')
+        SWAP_AVAIL=$(echo "scale=2; $SWAP_AVAIL / 1.024 / 1048576" | bc | sed 's/^\./0./')
 
-		# Calculate used memory and swap
-		MEMORY_USED=$(echo "scale=2; $MEMORY_TOTAL - $MEMORY_AVAIL" | bc | sed 's/^\./0./')
-		MEMORY_PERCENTAGE=$(echo "scale=1; $MEMORY_USED / $MEMORY_TOTAL * 100" | bc)
-		SWAP_USED=$(echo "scale=2; $SWAP_TOTAL_GIB - $SWAP_AVAIL" | bc | sed 's/^\./0./')
+        # Calculate used memory and swap
+        MEMORY_USED=$(echo "scale=2; $MEMORY_TOTAL - $MEMORY_AVAIL" | bc | sed 's/^\./0./')
+        MEMORY_PERCENTAGE=$(echo "scale=1; $MEMORY_USED / $MEMORY_TOTAL * 100" | bc)
+        SWAP_USED=$(echo "scale=2; $SWAP_TOTAL_GIB - $SWAP_AVAIL" | bc | sed 's/^\./0./')
         if [ $SWAP_TOTAL -ne 0 ]; then
-		    SWAP_PERCENTAGE=$(echo "scale=1; $SWAP_USED / $SWAP_TOTAL_GIB * 100" | bc)
+            SWAP_PERCENTAGE=$(echo "scale=1; $SWAP_USED / $SWAP_TOTAL_GIB * 100" | bc)
         fi
-		;;
-	*)
-		# idk
-		MEMORY_TOTAL=0
-		MEMORY_AVAIL=0
-		SWAP_TOTAL=0
-		SWAP_AVAIL=0
-		;;
+        ;;
+    *)
+        # idk
+        MEMORY_TOTAL=0
+        MEMORY_AVAIL=0
+        SWAP_TOTAL=0
+        SWAP_AVAIL=0
+        ;;
 esac
 
 # Get CPU info
@@ -112,9 +112,9 @@ echo ""
 echo "OS: $OS on $PROCESSOR"
 
 if [ $UPTIME_DAYS -eq 0 ]; then
-	echo "Uptime: $UPTIME_HR hours, $UPTIME_MIN minutes"
+    echo "Uptime: $UPTIME_HR hours, $UPTIME_MIN minutes"
 else
-	echo "Uptime: $UPTIME_DAYS days, $UPTIME_HR hours, $UPTIME_MIN minutes"
+    echo "Uptime: $UPTIME_DAYS days, $UPTIME_HR hours, $UPTIME_MIN minutes"
 fi
 
 echo "Kernel: $KERNEL_VER"
