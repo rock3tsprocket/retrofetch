@@ -91,11 +91,21 @@ case $SYSTEM in
         ;;
 esac
 
+# Get username
+USERNAME="$USER"
+if [ -z "${USERNAME}" ]; then
+    if command -v whoami 2>&1 > /dev/null; then
+        USERNAME="$(whoami)"
+    else
+        USERNAME="Unknown"
+    fi
+fi
+
 # Print the system info
-echo "$USER@$(hostname)"
-USER_HOSTNAME_LEN=$(echo -n $USER@$(hostname) | wc -m)
+echo "${USERNAME}@$(hostname)"
+USER_HOSTNAME_LEN=$(echo -n ${USERNAME}@$(hostname) | wc -m)
 for i in $(seq 1 $USER_HOSTNAME_LEN); do
-	echo -n "-"
+    echo -n "-"
 done
 echo ""
 
