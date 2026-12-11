@@ -28,112 +28,167 @@
 # (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# Detect stuff
-if [ -f /etc/os-release ]; then
-    . /etc/os-release
-    OS=$PRETTY_NAME
-elif [ $(uname -s) = "Linux" ]; then
-    OS=$(uname -s)
-else
-    OS="$(uname -s) $(uname -v)"
-fi
-KERNEL_VER=$(uname -r)
-PROCESSOR=$(uname -m)
+# Define detection functions
 
 # Avoid repeatedly calling uname
 SYSTEM=$(uname -s)
 
+print_os() {
+    local OS KERNEL_VER MACHINE
+ 
+    if [ -f /etc/os-release ]; then
+        . /etc/os-release
+        OS=${PRETTY_NAME}
+    elif [ "${SYSTEM}" = "Linux" ]; then
+        OS="Linux"
+    else
+        OS="${SYSTEM} $(uname -v)"
+    fi
+    KERNEL_VER=$(uname -r)
+    MACHINE=$(uname -m)
+
+    echo "OS: ${OS} on ${MACHINE}"
+    echo "Kernel: ${SYSTEM} ${KERNEL_VER}"
+}
+
 # Get uptime
-case "${SYSTEM}" in
-    Linux)
-        UPTIME_SEC=$(cat /proc/uptime)
-        if [ "${?}" -eq 0 ]; then
-            UPTIME_SEC=$(echo "${UPTIME_SEC}" | cut -d ' ' -f '1')
-            UPTIME_SEC=${UPTIME_SEC%???}
-            UPTIME_MIN=$(( ${UPTIME_SEC} / 60 % 60 ))
-            UPTIME_HR=$(( ${UPTIME_SEC} / 3600 % 24 ))
-            UPTIME_DAYS=$(( ${UPTIME_SEC} / 3600 / 24 ))
-            UPTILE_SEC=$(( ${UPTIME_SEC} % 60 ))
-        else
-            UPTIME_SEC="Unknown"
-            UPTIME_MIN="Unknown"
-            UPTIME_HR="Unknown"
-            UPTIME_DAYS=0
-        fi
-        ;;
-    *)
-            UPTIME_SEC="Unknown"
-            UPTIME_MIN="Unknown"
-            UPTIME_HR="Unknown"
-            UPTIME_DAYS=0
+print_uptime() {
+    case "${SYSTEM}" in
+        Linux)
+            UPTIME_SEC=$(cat /proc/uptime)
+            if [ "${?}" -eq 0 ]; then
+                UPTIME_SEC=$(echo "${UPTIME_SEC}" | cut -d ' ' -f '1')
+                UPTIME_SEC=${UPTIME_SEC%???}
+                UPTIME_MIN=$(( ${UPTIME_SEC} / 60 % 60 ))
+                UPTIME_HR=$(( ${UPTIME_SEC} / 3600 % 24 ))
+                UPTIME_DAYS=$(( ${UPTIME_SEC} / 3600 / 24 ))
+                UPTILE_SEC=$(( ${UPTIME_SEC} % 60 ))
+            else
+                UPTIME_SEC="Unknown"
+                UPTIME_MIN="Unknown"
+                UPTIME_HR="Unknown"
+                UPTIME_DAYS=0
+            fi
             ;;
-esac
+        *)
+                UPTIME_SEC="Unknown"
+                UPTIME_MIN="Unknown"
+                UPTIME_HR="Unknown"
+                UPTIME_DAYS=0
+                ;;
+    esac
+
+    if [ $UPTIME_DAYS -eq 0 ]; then
+        echo "Uptime: $UPTIME_HR hours, $UPTIME_MIN minutes"
+    else
+        echo "Uptime: $UPTIME_DAYS days, $UPTIME_HR hours, $UPTIME_MIN minutes"
+    fi
+}
 
 # Get memory and swap
-case $SYSTEM in
-    *Linux)
-        # Get amounts of memory from /proc/meminfo
-        MEMORY_TOTAL=$(cat /proc/meminfo | head -n1 | awk -e '{ print $(NF-1) }')
-        MEMORY_AVAIL=$(cat /proc/meminfo | head -n3 | tail -n1 | awk -e '{ print $(NF-1) }')
-        SWAP_TOTAL=$(cat /proc/meminfo | head -n15 | tail -n1 | awk -e '{ print $(NF-1) }')
-        SWAP_AVAIL=$(cat /proc/meminfo | head -n16 | tail -n1 | awk -e '{ print $(NF-1) }')
+print_memory() {
+    case "${SYSTEM}" in
+        *Linux)
+            # Get amounts of memory from /proc/meminfo
+            MEM_TOTAL=$(cat /proc/meminfo | head -n1 |
+                        awk -e '{ print $(NF-1) }')
+            MEM_AVAIL=$(cat /proc/meminfo | head -n3 | tail -n1 |
+                        awk -e '{ print $(NF-1) }')
+            SWAP_TOTAL=$(cat /proc/meminfo | head -n15 | tail -n1 |
+                         awk -e '{ print $(NF-1) }')
+            SWAP_AVAIL=$(cat /proc/meminfo | head -n16 | tail -n1 |
+                         awk -e '{ print $(NF-1) }')
 
-        # Clean them up and convert to GiB
-        MEMORY_TOTAL=$(echo "scale=2; $MEMORY_TOTAL / 1.024 / 1048576" | bc | sed 's/^\./0./')
-        MEMORY_AVAIL=$(echo "scale=2; $MEMORY_AVAIL / 1.024 / 1048576" | bc | sed 's/^\./0./')
-        SWAP_TOTAL_GIB=$(echo "scale=2; $SWAP_TOTAL / 1.024 / 1048576" | bc | sed 's/^\./0./')
-        SWAP_AVAIL=$(echo "scale=2; $SWAP_AVAIL / 1.024 / 1048576" | bc | sed 's/^\./0./')
+            # Clean them up and convert to GiB
+            MEM_TOTAL=$(echo "scale=2; $MEM_TOTAL / 1.024 / 1048576" |
+                           bc | sed 's/^\./0./')
+            MEM_AVAIL=$(echo "scale=2; $MEM_AVAIL / 1.024 / 1048576" |
+                           bc | sed 's/^\./0./')
+            SWAP_TOTAL_GIB=$(echo "scale=2; $SWAP_TOTAL / 1.024 / 1048576" |
+                           bc | sed 's/^\./0./')
+            SWAP_AVAIL=$(echo "scale=2; $SWAP_AVAIL / 1.024 / 1048576" |
+                           bc | sed 's/^\./0./')
 
-        # Calculate used memory and swap
-        MEMORY_USED=$(echo "scale=2; $MEMORY_TOTAL - $MEMORY_AVAIL" | bc | sed 's/^\./0./')
-        MEMORY_PERCENTAGE=$(echo "scale=1; $MEMORY_USED / $MEMORY_TOTAL * 100" | bc)
-        SWAP_USED=$(echo "scale=2; $SWAP_TOTAL_GIB - $SWAP_AVAIL" | bc | sed 's/^\./0./')
-        if [ $SWAP_TOTAL -ne 0 ]; then
-            SWAP_PERCENTAGE=$(echo "scale=1; $SWAP_USED / $SWAP_TOTAL_GIB * 100" | bc)
-        fi
-        ;;
-    *)
-        # idk
-        MEMORY_TOTAL=0
-        MEMORY_AVAIL=0
-        SWAP_TOTAL=0
-        SWAP_AVAIL=0
-        ;;
-esac
+            # Calculate used memory and swap
+            MEM_USED=$(echo "scale=2; $MEM_TOTAL - $MEM_AVAIL" |
+                          bc | sed 's/^\./0./')
+            MEM_PERCENTAGE=$(echo "scale=1;$MEM_USED / $MEM_TOTAL * 100" | bc)
+            SWAP_USED=$(echo "scale=2; $SWAP_TOTAL_GIB - $SWAP_AVAIL" |
+                        bc | sed 's/^\./0./')
+            if [ $SWAP_TOTAL -ne 0 ]; then
+                SWAP_PERCENTAGE=$(echo "scale=1; $SWAP_USED / $SWAP_TOTAL_GIB * 100" | bc)
+            fi
+            ;;
+        *)
+            # idk
+            MEM_TOTAL=0
+            MEM_AVAIL=0
+            SWAP_TOTAL=0
+            SWAP_AVAIL=0
+            MEM_PERCENTAGE=0
+            SWAP_PERCENTAGE=0
+            ;;
+    esac
+
+    echo "Memory: $MEM_USED GiB / $MEM_TOTAL GiB (${MEM_PERCENTAGE%??}%)"
+
+    if [ "$SWAP_TOTAL" -ne 0 ]; then
+       echo "Swap: $SWAP_USED GiB / $SWAP_TOTAL_GIB GiB (${SWAP_PERCENTAGE%??}%)"
+    else
+       echo "Swap: Disabled"
+    fi
+}
 
 # Get CPU info
-case $SYSTEM in
-    Linux)
-        CPU_COUNT=$(grep "cpu cores" /proc/cpuinfo | head -n1 | cut -d ' ' -f '3-')
-        CPU_MODEL=$(grep "model name" /proc/cpuinfo | head -n1 | cut -d ' ' -f '3-')
-        ;;
-    *)
-        CPU_COUNT=0
-        CPU_MODEL="Unknown"
-        ;;
-esac
+print_cpu() {
+    case "${SYSTEM}" in
+        Linux)
+            CPU_COUNT=$(grep "cpu cores" /proc/cpuinfo | head -n1 |
+                cut -d ' ' -f '3-')
+            CPU_MODEL=$(grep "model name" /proc/cpuinfo | head -n1 |
+                cut -d ' ' -f '3-')
+            ;;
+        *)
+            CPU_COUNT=0
+            CPU_MODEL="Unknown"
+            ;;
+    esac
+
+    echo "CPU: ${CPU_COUNT}x ${CPU_MODEL}"
+}
 
 # Get GPU
-case $SYSTEM in
-    Linux)
-        if command -v lspci 2>&1 > /dev/null; then
-            GPUS=$(lspci | grep "VGA compatible controller")
-            if [ "${?}" -ne 0 ]; then
-                GPUS="Unknown/None"
-                GPU_COUNT=1
+print_gpu() {
+    case "${SYSTEM}" in
+        Linux)
+            if command -v lspci 2>&1 > /dev/null; then
+                GPUS=$(lspci | grep "VGA compatible controller")
+                if [ "${?}" -ne 0 ]; then
+                    GPUS="Unknown/None"
+                    GPU_COUNT=1
+                else
+                    GPU_COUNT=$(echo "$GPUS" | wc -l)
+                fi
             else
-                GPU_COUNT=$(echo "$GPUS" | wc -l)
+                GPUS="Unknown"
+                GPU_COUNT=1
             fi
-        else
+            ;;
+        *)
             GPUS="Unknown"
             GPU_COUNT=1
-        fi
-        ;;
-    *)
-        GPUS="Unknown"
-        GPU_COUNT=1
-        ;;
-esac
+            ;;
+    esac
+
+    if [ ${GPU_COUNT} -gt 1 ]; then
+        for i in $(seq ${GPU_COUNT}); do
+            echo "GPU (${i}): $(echo $(echo "${GPUS}" | head -n ${i} |
+                                       tail -n1 | cut -d ':' -f 3-))"
+        done
+    else
+        echo "GPU: $(echo $(echo ${GPUS} | cut -d ':' -f 3-))"
+    fi
+}
 
 # Get username
 USERNAME="$USER"
@@ -153,31 +208,8 @@ for i in $(seq 1 $USER_HOSTNAME_LEN); do
 done
 echo ""
 
-echo "OS: $OS on $PROCESSOR"
-
-if [ $UPTIME_DAYS -eq 0 ]; then
-    echo "Uptime: $UPTIME_HR hours, $UPTIME_MIN minutes"
-else
-    echo "Uptime: $UPTIME_DAYS days, $UPTIME_HR hours, $UPTIME_MIN minutes"
-fi
-
-echo "Kernel: $KERNEL_VER"
-
-echo "Memory: $MEMORY_USED GiB / $MEMORY_TOTAL GiB (${MEMORY_PERCENTAGE%??}%)"
-
-if [ $SWAP_TOTAL -ne 0 ]; then
-    echo "Swap: $SWAP_USED GiB / $SWAP_TOTAL_GIB GiB (${SWAP_PERCENTAGE%??}%)"
-else
-    echo "Swap: Disabled"
-fi
-
-echo "CPU: ${CPU_COUNT}x ${CPU_MODEL}"
-
-if [ ${GPU_COUNT} -gt 1 ]; then
-    for i in $(seq ${GPU_COUNT}); do
-        echo "GPU (${i}): $(echo $(echo "${GPUS}" | head -n ${i} |
-                                   tail -n1 | cut -d ':' -f 3-))"
-    done
-else
-    echo "GPU: $(echo $(echo ${GPUS} | cut -d ':' -f 3-))"
-fi
+print_os
+print_uptime
+print_memory
+print_cpu
+print_gpu
