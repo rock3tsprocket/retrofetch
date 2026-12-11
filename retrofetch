@@ -80,14 +80,20 @@ case $SYSTEM in
     Linux)
         if command -v lspci 2>&1 > /dev/null; then
             GPUS=$(lspci | grep "VGA compatible controller")
-            GPU_COUNT=$(echo "$GPUS" | wc -l)
+            if [ "${?}" -ne 0 ]; then
+                GPUS="Unknown/None"
+                GPU_COUNT=1
+            else
+                GPU_COUNT=$(echo "$GPUS" | wc -l)
+            fi
         else
             GPUS="Unknown"
             GPU_COUNT=1
         fi
         ;;
     *)
-        GPU="Unknown"
+        GPUS="Unknown"
+        GPU_COUNT=1
         ;;
 esac
 
