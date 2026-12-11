@@ -15,21 +15,31 @@ PROCESSOR=$(uname -m)
 # Avoid repeatedly calling uname
 SYSTEM=$(uname -s)
 
-# Uptime
-UPTIME=$(uptime)
-echo $UPTIME | grep days - > /dev/null
-if [ $? -ne 1 ]; then
-    UPTIME_DAYS=$(echo $UPTIME | cut -d ' ' -f '3')
-    UPTIME_HR=$(echo $UPTIME | cut -d ' ' -f '5' | cut -d ':' -f '1')
-    UPTIME_MIN=$(echo $UPTIME | cut -d ' ' -f '5' | cut -d ':' -f '2')
-    UPTIME_MIN=${UPTIME_MIN%?}
-else
-    UPTIME_HR=$(echo $UPTIME | cut -d ' ' -f '3' | cut -d ':' -f '1')
-    UPTIME_MIN=$(echo $UPTIME | cut -d ' ' -f '3' | cut -d ':' -f '2')
-    UPTIME_MIN=${UPTIME_MIN%?}
-    UPTIME_DAYS=$(( UPTIME_HR / 24 ))
-    UPTIME_HR=$(( UPTIME_HR % 24 ))
-fi
+# Get uptime
+case "${SYSTEM}" in
+    Linux)
+        UPTIME_SEC=$(cat /proc/uptime)
+        if [ "${?}" -eq 0 ]; then
+            UPTIME_SEC=$(echo "${UPTIME_SEC}" | cut -d ' ' -f '1')
+            UPTIME_SEC=${UPTIME_SEC%???}
+            UPTIME_MIN=$(( ${UPTIME_SEC} / 60 % 60 ))
+            UPTIME_HR=$(( ${UPTIME_SEC} / 3600 % 60 ))
+            UPTIME_DAYS=$(( ${UPTIME_SEC} / 3600 / 24 ))
+            UPTILE_SEC=$(( ${UPTIME_SEC} % 60 ))
+        else
+            UPTIME_SEC="Unknown"
+            UPTIME_MIN="Unknown"
+            UPTIME_HR="Unknown"
+            UPTIME_DAYS=0
+        fi
+        ;;
+    *)
+            UPTIME_SEC="Unknown"
+            UPTIME_MIN="Unknown"
+            UPTIME_HR="Unknown"
+            UPTIME_DAYS=0
+            ;;
+esac
 
 # Get memory and swap
 case $SYSTEM in
